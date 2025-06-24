@@ -137,6 +137,53 @@ app_license = "mit"
 # ---------------
 # Hook on document methods and events
 
+doc_events = {
+    "Purchase Receipt": {
+        "before_save": "quality_inspection_automation.quality_inspection_automation.overrides.purchase_receipt.before_save",
+        "on_submit": "quality_inspection_automation.quality_inspection_automation.overrides.purchase_receipt.on_submit",
+        "before_submit": "quality_inspection_automation.quality_inspection_automation.overrides.purchase_receipt.before_submit",
+        "after_insert": "quality_inspection_automation.quality_inspection_automation.overrides.purchase_receipt.after_insert"
+    },
+    "Quality Inspection": {
+        "before_save": "quality_inspection_automation.quality_inspection_automation.overrides.quality_inspection.before_save",
+        "on_submit": "quality_inspection_automation.quality_inspection_automation.overrides.quality_inspection.on_submit"
+    }
+}
+
+
+
+
+fixtures = [
+    {
+        "doctype": "Custom Field",
+        "filters": [
+            [
+                "name", "in", [
+                    "Item-quality_inspection_sample_size",
+                    "Quality Inspection-accepted_quantity",
+                    "Quality Inspection-rejected_quantity",
+                    "Quality Inspection-is_from_purchase_receipt",
+                    "Purchase Receipt Item-accepted_quantity",
+                    "Purchase Receipt Item-rejected_quantity"
+                ]
+            ]
+        ]
+    },
+    {
+        "doctype": "Property Setter",
+        "filters": [
+            [
+                "name", "in", [
+                    "Quality Inspection-status-options"
+                ]
+            ]
+        ]
+    }
+]
+
+
+after_install = "quality_inspection_automation.setup.install.after_install"
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",
