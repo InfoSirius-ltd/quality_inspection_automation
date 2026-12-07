@@ -61,24 +61,30 @@ def update_purchase_receipt_quantities(qi_doc):
 	purchase_receipt = frappe.get_doc("Purchase Receipt", qi_doc.reference_name)
 
 	for item in purchase_receipt.items:
-		if item.item_code == qi_doc.item_code:
-			# Update quantities based on QI status
-			if qi_doc.status == "Accepted":
-				item.received_quantity = qi_doc.accepted_quantity + qi_doc.rejected_quantity
-				item.qty = qi_doc.sample_size
-				item.rejected_qty = 0
-			elif qi_doc.status == "Rejected":
-				item.received_quantity = qi_doc.accepted_quantity + qi_doc.rejected_quantity
-				item.qty = 0
-				item.rejected_qty = qi_doc.sample_size
-			elif qi_doc.status == "Partially Accepted":
-				item.received_quantity = qi_doc.accepted_quantity + qi_doc.rejected_quantity
-				item.qty = qi_doc.accepted_quantity
-				item.rejected_qty = qi_doc.rejected_quantity
+		# Match the exact PR row; the same item can appear on several rows
+		if qi_doc.child_row_reference:
+			if item.name != qi_doc.child_row_reference:
+				continue
+		elif item.item_code != qi_doc.item_code:
+			continue
 
+		# Update quantities based on QI status
+		if qi_doc.status == "Accepted":
+			item.qty = qi_doc.sample_size
+			item.rejected_qty = 0
+		elif qi_doc.status == "Rejected":
+			item.qty = 0
+			item.rejected_qty = qi_doc.sample_size
+		elif qi_doc.status == "Partially Accepted":
+			item.qty = qi_doc.accepted_quantity
+			item.rejected_qty = qi_doc.rejected_quantity
+		else:
 			break
+
+		# ERPNext requires received_qty == qty + rejected_qty
+		item.received_qty = flt(item.qty) + flt(item.rejected_qty)
+		break
 	purchase_receipt.save()
-	frappe.db.commit()
 
 
 def auto_submit_purchase_receipt(purchase_receipt_name):
@@ -93,7 +99,6 @@ def auto_submit_purchase_receipt(purchase_receipt_name):
 		purchase_receipt = frappe.get_doc("Purchase Receipt", purchase_receipt_name)
 		if purchase_receipt.docstatus == 0:
 			purchase_receipt.submit()
-			frappe.db.commit()
 
 
 def create_purchase_return(purchase_receipt_doc, rejected_items):
